@@ -4,6 +4,12 @@
 
 An **MCP (Model Context Protocol) server** built with Java and Spring Boot. It lets AI assistants call career tools: compare resume skills with job skills, and run resume/job matches on my live app, **Fitly**.
 
+## Demo
+
+I asked Claude Desktop in plain English to match my resume with a job. Claude chose the right tool by itself, my server called the live Fitly REST API, and Claude explained the result.
+
+![Claude Desktop calling the career-agent-mcp tool](docs/demo.png)
+
 ## Why this project
 
 AI assistants cannot use my apps by themselves. MCP is the standard "side door" that lets an AI discover and call my backend tools safely.
@@ -53,6 +59,21 @@ npx @modelcontextprotocol/inspector
 
 Choose **Streamable HTTP** and use `http://localhost:8080/mcp`.
 
+## Connect Claude Desktop
+
+Add this to `claude_desktop_config.json`, then fully restart Claude Desktop:
+
+```json
+{
+  "mcpServers": {
+    "career-agent-mcp": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "http://localhost:8080/mcp"]
+    }
+  }
+}
+```
+
 ## Security
 
 - No credentials are stored in the code or the repository.
@@ -63,7 +84,7 @@ Choose **Streamable HTTP** and use `http://localhost:8080/mcp`.
 - [x] MCP server with 4 tools
 - [x] Live REST API integration
 - [x] CI with GitHub Actions
-- [ ] Tested with a real AI client (Claude)
+- [x] Tested with a real AI client (Claude Desktop)
 - [ ] Deployment
 
 ## Author
