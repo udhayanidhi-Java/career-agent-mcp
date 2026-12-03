@@ -6,7 +6,7 @@ An **MCP (Model Context Protocol) server** built with Java and Spring Boot. It l
 
 ## Demo
 
-I asked Claude Desktop in plain English to match my resume with a job. Claude chose the right tool by itself, my server called the live Fitly REST API, and Claude explained the result.
+I asked Claude Desktop in plain English to match my resume with a job. Claude chose the right tool by itself, my deployed server called the live Fitly REST API, and Claude explained the result.
 
 ![Claude Desktop calling the career-agent-mcp tool](docs/demo.png)
 
@@ -23,13 +23,13 @@ AI assistants cannot use my apps by themselves. MCP is the standard "side door" 
 | `match_with_fitly` | Matches a saved resume with a saved job using the Fitly REST API. |
 | `match_resume_with_job_text` | Saves a job from text in Fitly, then matches it with a saved resume. Returns score, skills and a detailed report. |
 
-## How it works
+## Architecture
 
 ```
-AI client  --MCP (Streamable HTTP)-->  career-agent-mcp  --REST + JWT-->  Fitly API (deployed)
+Claude (AI client) --MCP over HTTPS + API key--> career-agent-mcp (Railway) --REST + JWT--> Fitly API (Railway)
 ```
 
-1. An AI client connects to `http://localhost:8080/mcp`.
+1. The AI client connects to the MCP endpoint (`/mcp`) with a secret key.
 2. It discovers the tools and calls one.
 3. The server logs in to Fitly, sends the token, and returns the result.
 
@@ -38,6 +38,8 @@ AI client  --MCP (Streamable HTTP)-->  career-agent-mcp  --REST + JWT-->  Fitly 
 - Java 25, Spring Boot 4, Spring AI (MCP Server), Spring Web (`RestClient`)
 - MCP over Streamable HTTP
 - REST API integration with JWT login
+- API key protection (servlet filter) for the public endpoint
+- Docker, deployed on Railway
 - Maven, GitHub Actions (CI: build and test on every push)
 
 ## Run locally
@@ -59,9 +61,20 @@ npx @modelcontextprotocol/inspector
 
 Choose **Streamable HTTP** and use `http://localhost:8080/mcp`.
 
+## Deployment
+
+The server runs in Docker on Railway. Set these environment variables in Railway:
+
+- `FITLY_EMAIL` and `FITLY_PASSWORD` (demo account)
+- `MCP_API_KEY` (secret key; clients must send `Authorization: Bearer <key>`)
+
+Without the key, the endpoint returns `401 Unauthorized`.
+
 ## Connect Claude Desktop
 
-Add this to `claude_desktop_config.json`, then fully restart Claude Desktop:
+Add this to `claude_desktop_config.json`, then fully restart Claude Desktop.
+
+Local server:
 
 ```json
 {
@@ -74,10 +87,25 @@ Add this to `claude_desktop_config.json`, then fully restart Claude Desktop:
 }
 ```
 
+Deployed server (use your own link and key):
+
+```json
+{
+  "mcpServers": {
+    "career-agent-mcp": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "https://YOUR-LINK/mcp", "--header", "Authorization:${AUTH_HEADER}"],
+      "env": { "AUTH_HEADER": "Bearer YOUR-KEY" }
+    }
+  }
+}
+```
+
 ## Security
 
 - No credentials are stored in the code or the repository.
-- Fitly login details come from environment variables only.
+- Fitly login and the API key come from environment variables only.
+- The public endpoint rejects requests without the key.
 
 ## Status
 
@@ -85,7 +113,7 @@ Add this to `claude_desktop_config.json`, then fully restart Claude Desktop:
 - [x] Live REST API integration
 - [x] CI with GitHub Actions
 - [x] Tested with a real AI client (Claude Desktop)
-- [ ] Deployment
+- [x] Deployed on Railway with API key protection
 
 ## Author
 
